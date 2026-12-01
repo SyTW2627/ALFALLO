@@ -28,3 +28,6 @@ test-results/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+server/coverage
+/coverage
