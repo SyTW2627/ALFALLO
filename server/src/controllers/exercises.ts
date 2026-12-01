@@ -17,7 +17,8 @@ export const createExercise = async (req: Request, res: Response) => {
   try {
     const { name, description, bodyPart, difficulty, rankingKey } = req.body;
 
-    const existingExercise = await Exercise.findOne({ name });
+    // El nombre se busca como texto: un objeto con operadores de MongoDB nunca llega a la consulta
+    const existingExercise = await Exercise.findOne({ name: String(name ?? '') });
     if (existingExercise) {
       return res.status(400).json({ message: 'Ya existe un ejercicio con ese nombre' });
     }
@@ -66,7 +67,7 @@ const esNombreRepetido = (error: any) => error?.code === 11000;
 // PUT /api/exercises/:id - Editar un ejercicio (solo administradores)
 export const updateExercise = async (req: Request, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) return res.status(400).json({ message: 'Id de ejercicio no válido' });
 
     const exercise = await Exercise.findById(id);
@@ -86,7 +87,7 @@ export const updateExercise = async (req: Request, res: Response) => {
 // DELETE /api/exercises/:id - Solo si nadie lo usa: si no, los entrenamientos y rutinas se quedarían sin él
 export const deleteExercise = async (req: Request, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) return res.status(400).json({ message: 'Id de ejercicio no válido' });
 
     const exercise = await Exercise.findById(id);

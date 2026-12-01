@@ -13,8 +13,8 @@ const contarSeguidores = (id: string | Types.ObjectId) => User.countDocuments({ 
 // POST /api/users/:id/follow - Seguir a un usuario
 export const followUser = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user?.id as string;
-    const id = req.params.id as string;
+    const me = String(req.user?.id);
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de usuario no válido' });
     }
@@ -39,7 +39,7 @@ export const followUser = async (req: AuthRequest, res: Response) => {
 // DELETE /api/users/:id/follow - Dejar de seguir a un usuario
 export const unfollowUser = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de usuario no válido' });
     }
@@ -49,7 +49,7 @@ export const unfollowUser = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Usuario no encontrado' });
     }
 
-    await User.updateOne({ _id: req.user?.id }, { $pull: { following: id } });
+    await User.updateOne({ _id: String(req.user?.id) }, { $pull: { following: id } });
     return res.status(200).json({ following: false, followersCount: await contarSeguidores(id) });
   } catch (error) {
     return res.status(500).json({ message: 'Error al dejar de seguir al usuario', error });
@@ -59,7 +59,7 @@ export const unfollowUser = async (req: AuthRequest, res: Response) => {
 // GET /api/users/:id/followers - Quién sigue a este usuario
 export const getFollowers = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de usuario no válido' });
     }
@@ -77,7 +77,7 @@ export const getFollowers = async (req: AuthRequest, res: Response) => {
 // GET /api/users/:id/following - A quién sigue este usuario
 export const getFollowing = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de usuario no válido' });
     }
@@ -95,8 +95,8 @@ export const getFollowing = async (req: AuthRequest, res: Response) => {
 // GET /api/users/:id - Perfil público: datos básicos, estadísticas y sus últimos posts
 export const getPublicProfile = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user?.id as string;
-    const id = req.params.id as string;
+    const me = String(req.user?.id);
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de usuario no válido' });
     }

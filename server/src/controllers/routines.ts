@@ -8,7 +8,7 @@ import { Types } from 'mongoose';
 // Obtener todas las rutinas del usuario autenticado
 export const getUserRoutines = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
     const routines = await Routine.find({ user: userId })
       .populate('days.exercises.exercise')
       .sort({ createdAt: -1 });
@@ -22,7 +22,7 @@ export const getUserRoutines = async (req: AuthRequest, res: Response) => {
 // Crear una nueva rutina
 export const createRoutine = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
     const { name, days } = req.body;
 
     const routine = new Routine({
@@ -43,8 +43,8 @@ export const createRoutine = async (req: AuthRequest, res: Response) => {
 // Eliminar una rutina
 export const deleteRoutine = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
-    const id = req.params.id as string;
+    const userId = String(req.user?.id);
+    const id = String(req.params.id);
 
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de rutina no válido' });
@@ -64,8 +64,8 @@ export const deleteRoutine = async (req: AuthRequest, res: Response) => {
 // GET /api/routines/:id - Obtener una rutina concreta del usuario (para abrirla en el editor)
 export const getRoutineById = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
-    const id = req.params.id as string;
+    const userId = String(req.user?.id);
+    const id = String(req.params.id);
 
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de rutina no válido' });
@@ -87,8 +87,8 @@ export const getRoutineById = async (req: AuthRequest, res: Response) => {
 // PUT /api/routines/:id - Editar el nombre y/o los días de una rutina del usuario
 export const updateRoutine = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
-    const id = req.params.id as string;
+    const userId = String(req.user?.id);
+    const id = String(req.params.id);
     const { name, days } = req.body;
 
     if (!Types.ObjectId.isValid(id)) {
@@ -176,7 +176,7 @@ export const copyRoutineTemplate = async (req: AuthRequest, res: Response) => {
     }
 
     const routine = new Routine({
-      user: req.user?.id,
+      user: String(req.user?.id),
       name: plantilla.name,
       days: plantilla.days.map((d) => ({
         ...d,

@@ -114,11 +114,11 @@ const publicProgress = ({ _idxActual, ...p }: Progress) => p;
 // GET /api/progress - Rangos, hitos y retos del usuario
 export const getProgress = async (req: AuthRequest, res: Response) => {
   try {
-    const data = await loadProgressData(req.user!.id);
+    const data = await loadProgressData(String(req.user!.id));
     if (!data) return res.status(404).json({ message: 'Usuario no encontrado' });
 
     const progress = computeProgress(data.input);
-    const { hitos } = await syncAchievements(req.user!.id, progress);
+    const { hitos } = await syncAchievements(String(req.user!.id), progress);
 
     return res.status(200).json({
       perfil: {

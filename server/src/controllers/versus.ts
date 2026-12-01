@@ -116,7 +116,7 @@ function serializar(d: IVersus, me: string, datos: Map<string, Participante>, ah
 // GET /api/versus - Mis duelos (pendientes, en curso y recientes) y la gente a la que puedo retar
 export const listVersus = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user!.id;
+    const me = String(req.user!.id);
     const ahora = new Date();
     const yo = await User.findById(me).select('following bodyWeights').lean();
     if (!yo) return res.status(404).json({ message: 'Usuario no encontrado' });
@@ -164,10 +164,13 @@ export const listVersus = async (req: AuthRequest, res: Response) => {
 // POST /api/versus - Retar a alguien a quien sigues
 export const createVersus = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user!.id;
-    const { rival, ejercicio, modalidad = 'kg', dias = 7, mensaje } = req.body ?? {};
+    const me = String(req.user!.id);
+    const { modalidad = 'kg', dias = 7, mensaje } = req.body ?? {};
+    // rival y ejercicio se usan en consultas: se convierten a texto para que no lleguen operadores de MongoDB
+    const rival = String(req.body?.rival ?? '');
+    const ejercicio = String(req.body?.ejercicio ?? '') as LiftKey; // se valida justo debajo con LIFT_KEYS
 
-    if (typeof rival !== 'string' || !Types.ObjectId.isValid(rival)) {
+    if (!Types.ObjectId.isValid(rival)) {
       return res.status(400).json({ message: 'Elige a quién quieres retar' });
     }
     if (rival === me) return res.status(400).json({ message: 'No puedes retarte a ti mismo' });
@@ -222,12 +225,12 @@ export const createVersus = async (req: AuthRequest, res: Response) => {
 };
 
 async function buscarDuelo(req: AuthRequest, res: Response) {
-  const id = req.params.id as string;
+  const id = String(req.params.id);
   if (!Types.ObjectId.isValid(id)) {
     res.status(400).json({ message: 'Id de versus no válido' });
     return null;
   }
-  const me = req.user!.id;
+  const me = String(req.user!.id);
   const duelo = await Versus.findOne({ _id: id, $or: [{ retador: me }, { rival: me }] });
   if (!duelo) {
     res.status(404).json({ message: 'Versus no encontrado' });
@@ -246,7 +249,7 @@ async function responderConDuelo(res: Response, duelo: IVersus, me: string) {
 // POST /api/versus/:id/accept - El rival acepta: empieza la cuenta atrás
 export const acceptVersus = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user!.id;
+    const me = String(req.user!.id);
     const duelo = await buscarDuelo(req, res);
     if (!duelo) return;
     if (String(duelo.rival) !== me) return res.status(403).json({ message: 'Solo la persona retada puede aceptar el versus' });
@@ -274,7 +277,7 @@ export const acceptVersus = async (req: AuthRequest, res: Response) => {
 // POST /api/versus/:id/decline - El rival lo rechaza
 export const declineVersus = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user!.id;
+    const me = String(req.user!.id);
     const duelo = await buscarDuelo(req, res);
     if (!duelo) return;
     if (String(duelo.rival) !== me) return res.status(403).json({ message: 'Solo la persona retada puede rechazar el versus' });
@@ -292,7 +295,7 @@ export const declineVersus = async (req: AuthRequest, res: Response) => {
 // DELETE /api/versus/:id - El retador retira un versus que aún no se ha aceptado
 export const cancelVersus = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user!.id;
+    const me = String(req.user!.id);
     const duelo = await buscarDuelo(req, res);
     if (!duelo) return;
     if (String(duelo.retador) !== me) return res.status(403).json({ message: 'Solo quien lanzó el versus puede retirarlo' });
@@ -312,8 +315,8 @@ export const cancelVersus = async (req: AuthRequest, res: Response) => {
 // Solo entre amigos (os seguís mutuamente): incluye la fuerza relativa, que depende del peso corporal.
 export const headToHead = async (req: AuthRequest, res: Response) => {
   try {
-    const me = req.user!.id;
-    const id = req.params.id as string;
+    const me = String(req.user!.id);
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) return res.status(400).json({ message: 'Id de usuario no válido' });
     if (id === me) return res.status(400).json({ message: 'Elige a otra persona para compararte' });
 

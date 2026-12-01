@@ -48,7 +48,7 @@ export const accessAdmin = async (req: AuthRequest, res: Response) => {
       return res.status(503).json({ message: 'El acceso de administrador no está configurado en el servidor' });
     }
 
-    const userId = req.user!.id;
+    const userId = String(req.user!.id);
     if (limite.bloqueado(userId)) {
       return res.status(429).json({ message: 'Demasiados intentos fallidos. Prueba de nuevo en unos minutos.' });
     }
@@ -85,7 +85,7 @@ export const accessAdmin = async (req: AuthRequest, res: Response) => {
 // POST /api/admin/leave - Deja de ser administrador (vuelve a ser un usuario normal)
 export const leaveAdmin = async (req: AuthRequest, res: Response) => {
   try {
-    const user = await User.findById(req.user!.id);
+    const user = await User.findById(String(req.user!.id));
     if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
 
     user.role = 'user';
@@ -166,7 +166,7 @@ export const createAchievement = async (req: AuthRequest, res: Response) => {
     const problema = validarObjetivoHito(datos.metrica, Number(datos.objetivo));
     if (problema) return res.status(400).json({ message: problema });
 
-    const hito = await CustomAchievement.create({ ...datos, createdBy: req.user!.id });
+    const hito = await CustomAchievement.create({ ...datos, createdBy: String(req.user!.id) });
 
     if (quiereNotificar(req.body) && hito.activo) {
       await Notification.create({
@@ -174,7 +174,7 @@ export const createAchievement = async (req: AuthRequest, res: Response) => {
         mensaje: hito.descripcion,
         enlace: '/progreso?tab=hitos',
         tipo: 'hito',
-        createdBy: req.user!.id,
+        createdBy: String(req.user!.id),
       });
     }
     return res.status(201).json(hito);
@@ -186,7 +186,7 @@ export const createAchievement = async (req: AuthRequest, res: Response) => {
 // PUT /api/admin/achievements/:id
 export const updateAchievement = async (req: AuthRequest, res: Response) => {
   try {
-    const hito = await CustomAchievement.findById(req.params.id);
+    const hito = await CustomAchievement.findById(String(req.params.id));
     if (!hito) return res.status(404).json({ message: 'Hito no encontrado' });
 
     hito.set(pick(req.body, CAMPOS_HITO));
@@ -203,7 +203,7 @@ export const updateAchievement = async (req: AuthRequest, res: Response) => {
 // DELETE /api/admin/achievements/:id - También borra quién lo había conseguido
 export const deleteAchievement = async (req: AuthRequest, res: Response) => {
   try {
-    const hito = await CustomAchievement.findByIdAndDelete(req.params.id);
+    const hito = await CustomAchievement.findByIdAndDelete(String(req.params.id));
     if (!hito) return res.status(404).json({ message: 'Hito no encontrado' });
     await Achievement.deleteMany({ key: customAchievementKey(String(hito._id)) });
     return res.status(200).json({ message: 'Hito eliminado' });
@@ -238,7 +238,7 @@ export const createChallenge = async (req: AuthRequest, res: Response) => {
   try {
     const datos = pick(req.body, CAMPOS_RETO);
     if (datos.metrica !== 'series') datos.zonas = [];
-    const reto = await CustomChallenge.create({ ...datos, createdBy: req.user!.id });
+    const reto = await CustomChallenge.create({ ...datos, createdBy: String(req.user!.id) });
 
     if (quiereNotificar(req.body) && reto.activo && reto.fin > new Date()) {
       // Si el reto empieza más adelante, el aviso se programa para el día que empieza.
@@ -248,7 +248,7 @@ export const createChallenge = async (req: AuthRequest, res: Response) => {
         enlace: '/progreso?tab=retos',
         tipo: 'reto',
         publicarEn: new Date(Math.max(Date.now(), reto.inicio.getTime())),
-        createdBy: req.user!.id,
+        createdBy: String(req.user!.id),
       });
     }
     return res.status(201).json({ ...reto.toObject(), estado: estadoReto(reto) });
@@ -260,7 +260,7 @@ export const createChallenge = async (req: AuthRequest, res: Response) => {
 // PUT /api/admin/challenges/:id
 export const updateChallenge = async (req: AuthRequest, res: Response) => {
   try {
-    const reto = await CustomChallenge.findById(req.params.id);
+    const reto = await CustomChallenge.findById(String(req.params.id));
     if (!reto) return res.status(404).json({ message: 'Reto no encontrado' });
 
     reto.set(pick(req.body, CAMPOS_RETO));
@@ -275,7 +275,7 @@ export const updateChallenge = async (req: AuthRequest, res: Response) => {
 // DELETE /api/admin/challenges/:id
 export const deleteChallenge = async (req: AuthRequest, res: Response) => {
   try {
-    const reto = await CustomChallenge.findByIdAndDelete(req.params.id);
+    const reto = await CustomChallenge.findByIdAndDelete(String(req.params.id));
     if (!reto) return res.status(404).json({ message: 'Reto no encontrado' });
     return res.status(200).json({ message: 'Reto eliminado' });
   } catch (error) {
@@ -323,7 +323,7 @@ export const createNotification = async (req: AuthRequest, res: Response) => {
       ...datos,
       tipo: 'aviso',
       publicarEn: publicarEn ?? new Date(),
-      createdBy: req.user!.id,
+      createdBy: String(req.user!.id),
     });
     return res.status(201).json(conEstado(notificacion.toObject()));
   } catch (error) {
@@ -334,7 +334,7 @@ export const createNotification = async (req: AuthRequest, res: Response) => {
 // PUT /api/admin/notifications/:id - Editar o reprogramar (publicarEn vacío o pasado = publicar ya)
 export const updateNotification = async (req: AuthRequest, res: Response) => {
   try {
-    const notificacion = await Notification.findById(req.params.id);
+    const notificacion = await Notification.findById(String(req.params.id));
     if (!notificacion) return res.status(404).json({ message: 'Notificación no encontrada' });
 
     const datos = pick(req.body, ['titulo', 'mensaje', 'enlace'] as const);
@@ -358,7 +358,7 @@ export const updateNotification = async (req: AuthRequest, res: Response) => {
 // DELETE /api/admin/notifications/:id
 export const deleteNotification = async (req: AuthRequest, res: Response) => {
   try {
-    const notificacion = await Notification.findByIdAndDelete(req.params.id);
+    const notificacion = await Notification.findByIdAndDelete(String(req.params.id));
     if (!notificacion) return res.status(404).json({ message: 'Notificación no encontrada' });
     return res.status(200).json({ message: 'Notificación eliminada' });
   } catch (error) {
@@ -443,7 +443,10 @@ export const listReports = async (req: AuthRequest, res: Response) => {
 // POST /api/admin/reports/resolve - { post, comment?, accion: "eliminar" | "descartar" }
 export const resolveReport = async (req: AuthRequest, res: Response) => {
   try {
-    const { post, comment, accion } = req.body ?? {};
+    // Los ids se convierten a texto: un objeto con operadores de MongoDB nunca llega a la consulta
+    const post = String(req.body?.post ?? '');
+    const comment = req.body?.comment ? String(req.body.comment) : undefined;
+    const accion = req.body?.accion;
     if (!Types.ObjectId.isValid(post) || (comment && !Types.ObjectId.isValid(comment))) {
       return res.status(400).json({ message: 'Id no válido' });
     }
@@ -462,7 +465,7 @@ export const resolveReport = async (req: AuthRequest, res: Response) => {
     if (comment || accion === 'descartar') filtro.comment = comment || null;
     const r = await Report.updateMany(filtro, {
       estado: accion === 'eliminar' ? 'eliminado' : 'descartado',
-      resueltoPor: req.user!.id,
+      resueltoPor: String(req.user!.id),
       resueltoEn: new Date(),
     });
 

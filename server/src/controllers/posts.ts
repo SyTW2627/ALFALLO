@@ -23,8 +23,10 @@ export const conMiKudo = (post: any, userId?: string) => ({
 // POST /api/posts - Publicar un entrenamiento terminado
 export const createPost = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
-    const { workoutId, caption } = req.body;
+    const userId = String(req.user?.id);
+    // El id se convierte a texto: un objeto con operadores de MongoDB nunca llega a la consulta
+    const workoutId = String(req.body?.workoutId ?? '');
+    const { caption } = req.body;
 
     if (!workoutId || !Types.ObjectId.isValid(workoutId)) {
       return res.status(400).json({ message: 'Id de entrenamiento no válido' });
@@ -55,7 +57,7 @@ export const createPost = async (req: AuthRequest, res: Response) => {
 // GET /api/posts/feed?page=1&limit=10 - Posts más recientes
 export const getFeed = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
 
@@ -81,7 +83,7 @@ export const getFeed = async (req: AuthRequest, res: Response) => {
 // GET /api/posts/:id - Un post con sus comentarios
 export const getPostById = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de post no válido' });
     }
@@ -90,7 +92,7 @@ export const getPostById = async (req: AuthRequest, res: Response) => {
     if (!post) {
       return res.status(404).json({ message: 'Post no encontrado' });
     }
-    return res.status(200).json(conMiKudo(post, req.user?.id));
+    return res.status(200).json(conMiKudo(post, String(req.user?.id)));
   } catch (error) {
     return res.status(500).json({ message: 'Error al obtener el post', error });
   }
@@ -99,8 +101,8 @@ export const getPostById = async (req: AuthRequest, res: Response) => {
 // DELETE /api/posts/:id - Borrar un post propio, o cualquiera si eres administrador (el entrenamiento no se borra)
 export const deletePost = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
-    const userId = req.user?.id;
+    const id = String(req.params.id);
+    const userId = String(req.user?.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de post no válido' });
     }
@@ -123,20 +125,20 @@ export const deletePost = async (req: AuthRequest, res: Response) => {
 // POST /api/posts/:id/kudos - Dar kudos (si ya lo había dado, no cambia nada)
 export const giveKudo = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de post no válido' });
     }
 
     const post = await Post.findByIdAndUpdate(
       id,
-      { $addToSet: { kudos: req.user?.id } },
+      { $addToSet: { kudos: String(req.user?.id) } },
       { returnDocument: 'after' }
     );
     if (!post) {
       return res.status(404).json({ message: 'Post no encontrado' });
     }
-    await avisarKudos(post, req.user!.id);
+    await avisarKudos(post, String(req.user!.id));
     return res.status(200).json({ kudosCount: post.kudos.length, hasKudo: true });
   } catch (error) {
     return res.status(500).json({ message: 'Error al dar kudos', error });
@@ -146,14 +148,14 @@ export const giveKudo = async (req: AuthRequest, res: Response) => {
 // DELETE /api/posts/:id/kudos - Quitar el kudos
 export const removeKudo = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de post no válido' });
     }
 
     const post = await Post.findByIdAndUpdate(
       id,
-      { $pull: { kudos: req.user?.id } },
+      { $pull: { kudos: String(req.user?.id) } },
       { returnDocument: 'after' }
     );
     if (!post) {
@@ -168,7 +170,7 @@ export const removeKudo = async (req: AuthRequest, res: Response) => {
 // POST /api/posts/:id/comments - Comentar un post
 export const addComment = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     const { text } = req.body;
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de post no válido' });
@@ -179,10 +181,10 @@ export const addComment = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Post no encontrado' });
     }
 
-    post.comments.push({ user: req.user?.id, text });
+    post.comments.push({ user: String(req.user?.id), text });
     await post.save();
     const nuevo = post.comments[post.comments.length - 1];
-    await avisarComentario(post, nuevo, req.user!.id);
+    await avisarComentario(post, nuevo, String(req.user!.id));
     await post.populate({ path: 'comments.user', select: 'name' });
 
     return res.status(201).json(post.comments[post.comments.length - 1]);
@@ -194,9 +196,9 @@ export const addComment = async (req: AuthRequest, res: Response) => {
 // DELETE /api/posts/:id/comments/:commentId - Borrar un comentario (su autor, el dueño del post o un administrador)
 export const deleteComment = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
-    const commentId = req.params.commentId as string;
-    const userId = req.user?.id;
+    const id = String(req.params.id);
+    const commentId = String(req.params.commentId);
+    const userId = String(req.user?.id);
     if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(commentId)) {
       return res.status(400).json({ message: 'Id no válido' });
     }
@@ -231,7 +233,7 @@ async function crearReporte(
   res: Response,
   datos: { post: Types.ObjectId; comment: Types.ObjectId | null; autor: Types.ObjectId; contenido: string }
 ) {
-  const userId = req.user?.id;
+  const userId = String(req.user?.id);
   if (datos.autor.equals(userId)) {
     return res.status(400).json({ message: 'No puedes reportar tu propio contenido' });
   }
@@ -257,7 +259,7 @@ async function crearReporte(
 // POST /api/posts/:id/report - Reportar una publicación
 export const reportPost = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = String(req.params.id);
     if (!Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Id de post no válido' });
     }
@@ -280,8 +282,8 @@ export const reportPost = async (req: AuthRequest, res: Response) => {
 // POST /api/posts/:id/comments/:commentId/report - Reportar un comentario
 export const reportComment = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id as string;
-    const commentId = req.params.commentId as string;
+    const id = String(req.params.id);
+    const commentId = String(req.params.commentId);
     if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(commentId)) {
       return res.status(400).json({ message: 'Id no válido' });
     }

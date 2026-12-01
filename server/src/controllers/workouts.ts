@@ -24,7 +24,7 @@ function horaDelCliente(valor: unknown, desde?: Date): Date | null {
 // 1. Iniciar un nuevo entrenamiento
 export const startWorkout = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
     const { title, objective, startedAt } = req.body;
 
     // Comprobar si ya hay un entrenamiento en curso
@@ -52,7 +52,7 @@ export const startWorkout = async (req: AuthRequest, res: Response) => {
 // 2. Actualizar / Registrar ejercicios y series mientras se entrena
 export const updateActiveWorkout = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
     const { exercises, notes } = req.body;
 
     const workout = await Workout.findOne({ user: userId, status: WorkoutStatus.IN_PROGRESS });
@@ -74,7 +74,7 @@ export const updateActiveWorkout = async (req: AuthRequest, res: Response) => {
 // 3. Finalizar entrenamiento
 export const finishWorkout = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
 
     const workout = await Workout.findOne({ user: userId, status: WorkoutStatus.IN_PROGRESS });
     if (!workout) {
@@ -104,7 +104,7 @@ export const finishWorkout = async (req: AuthRequest, res: Response) => {
 // 4. Obtener historial de entrenamientos terminados
 export const getWorkoutHistory = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
 
     const history = await Workout.find({ user: userId, status: WorkoutStatus.FINISHED })
       .populate('exercises.exercise')
@@ -119,7 +119,7 @@ export const getWorkoutHistory = async (req: AuthRequest, res: Response) => {
 // 5. Obtener el entrenamiento en curso (para retomarlo al recargar la página)
 export const getActiveWorkout = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
 
     const workout = await Workout.findOne({ user: userId, status: WorkoutStatus.IN_PROGRESS })
       .populate('exercises.exercise');
@@ -149,12 +149,12 @@ function fechaEditada(valor: unknown, campo: string): Date | undefined {
 const MAX_DURACION_MS = 24 * 60 * 60 * 1000;
 
 async function buscarTerminado(req: AuthRequest, res: Response) {
-  const { id } = req.params;
+  const id = String(req.params.id);
   if (!Types.ObjectId.isValid(String(id))) {
     res.status(400).json({ message: 'Id de entrenamiento no válido' });
     return null;
   }
-  const workout = await Workout.findOne({ _id: id, user: req.user?.id, status: WorkoutStatus.FINISHED });
+  const workout = await Workout.findOne({ _id: id, user: String(req.user?.id), status: WorkoutStatus.FINISHED });
   if (!workout) {
     res.status(404).json({ message: 'Entrenamiento no encontrado' });
     return null;
@@ -227,7 +227,7 @@ export const deleteFinishedWorkout = async (req: AuthRequest, res: Response) => 
 // 6. Descartar el entrenamiento en curso sin guardarlo
 export const discardActiveWorkout = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
+    const userId = String(req.user?.id);
 
     const workout = await Workout.findOneAndDelete({ user: userId, status: WorkoutStatus.IN_PROGRESS });
     if (!workout) {
